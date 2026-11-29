@@ -1,47 +1,62 @@
 # 5572 Scouting
 
-**The offline-first match scouting app for FRC Team 5572, The Rosbots.**
+**An offline-first scouting app and Google Sheets analytics system for FRC Team 5572, The Rosbots.**
 
-[![Live site](https://img.shields.io/badge/live-scouting.frc5572.org-961409)](https://scouting.frc5572.org)
-![Version](https://img.shields.io/badge/version-3.004-961409)
-![PWA](https://img.shields.io/badge/PWA-offline%20ready-343a40)
+[![Live app](https://img.shields.io/badge/live-scouting.frc5572.org-961409)](https://scouting.frc5572.org)
+![PWA](https://img.shields.io/badge/PWA-works%20offline-343a40)
+![Google Sheets](https://img.shields.io/badge/analysis-Google%20Sheets%20%2B%20Apps%20Script-0F9D58)
 ![No build step](https://img.shields.io/badge/build-none-brightgreen)
 
-5572 Scouting is a Progressive Web App (PWA) that scouters install on their phones straight from the browser. You don't need the App Store, the Play Store, or a developer account. Once it's installed, the whole app runs with **no Wi-Fi or cell signal**. Each finished match report becomes a QR code, and the scouting lead scans it into the team's Google Sheet for analysis.
+**1,768+ robot-matches scouted** · **20 scouts** · **Used by other FRC teams** · **[Documented on Chief Delphi](https://www.chiefdelphi.com/t/frc-5572-scouting-system-data-and-strategy-overview-2026/519045)**
 
-The team built it for competition venues where the network is overloaded or missing, so collecting data never depends on a connection.
+Scouts record every robot in every match on their phones, with no internet needed. Each report becomes a QR code that pastes into a Google Sheet in one step. The sheet turns that raw data into team rankings, scoring odds, and dashboards the team uses for match strategy and alliance selection.
+
+<p align="center">
+  <img src="docs/images/app-form.png" alt="Scouting form on a phone" width="240">
+  &nbsp;&nbsp;
+  <img src="docs/images/app-qr-export.png" alt="QR code export after submitting" width="240">
+</p>
+<p align="center"><em>The scouting form (left) and the QR code it creates on submit (right), both working in airplane mode.</em></p>
+
+**Links:** [Live app](https://scouting.frc5572.org) · [Chief Delphi write-up](https://www.chiefdelphi.com/t/frc-5572-scouting-system-data-and-strategy-overview-2026/519045) · [Sample analysis workbook](https://docs.google.com/spreadsheets/d/1sPNwj-m0IOaSf8M8xfv1pg5dpSF5GQ5KrUr_-SHD5zM/edit?gid=1997457660#gid=1997457660) · [Documentation](#documentation)
 
 ---
 
-## Table of Contents
+## Contents
 
-- [Features](#features)
+- [My Role](#my-role)
+- [The Problem](#the-problem)
 - [How It Works](#how-it-works)
-- [Repository Structure](#repository-structure)
-- [Getting Started](#getting-started)
-- [Installing on a Phone](#installing-on-a-phone)
-- [Importing Data into Google Sheets](#importing-data-into-google-sheets)
-- [Data Schema](#data-schema)
-- [Maintaining the App](#maintaining-the-app)
-- [Updating Match Data (Optional)](#updating-match-data-optional)
-- [Adapting for a New Season](#adapting-for-a-new-season)
-- [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
-- [Terms of Use](#terms-of-use)
+- [Design Decisions](#design-decisions)
+- [From Data to Decisions](#from-data-to-decisions)
+- [Tech Stack](#tech-stack)
+- [Documentation](#documentation)
+- [Credits and Terms of Use](#credits-and-terms-of-use)
 
 ---
 
-## Features
+## My Role
 
-- **Works with no connection.** A service worker precaches the app (HTML, CSS, JS, icons, and match data), so it loads instantly even in airplane mode.
-- **Installable on any phone.** It's added from Safari or Chrome with "Add to Home Screen" and opens full-screen like a native app.
-- **QR code export.** Submitting generates the QR code on the device right away. No network round trip is needed.
-- **Google Sheets import in one paste.** The QR code holds a ready-made `SPLIT` formula, so pasting it into one cell fills a whole row.
-- **Optional background sync.** If the phone happens to be online, the entry is also sent to the Google Form quietly. Nothing waits on that request, and nothing breaks if it fails.
-- **Optional team suggestions.** If a match schedule is loaded, the team-number field suggests the six robots in that match. Otherwise scouters type the team number in, which is how the team normally runs it (see [Updating Match Data](#updating-match-data-optional)).
-- **Made for fast scouting.** The scout's name and lanyard number carry over between submissions, the match number goes up automatically, answered fields are highlighted, and fuel counts have +/− buttons.
-- **Online/offline indicators.** An offline badge confirms QR export still works, and a version badge shows which build the phone is running.
-- **No build step.** It's plain HTML, CSS, and JavaScript with vendored libraries. There's nothing to compile or install.
+I'm Cole Roberts, Scouting and Strategy Lead for FRC Team 5572. I designed and built the whole system:
+
+- **The app:** the scouting form, offline support (service worker, manifest, bundled libraries), QR code export, and background sync to Google Forms
+- **The data pipeline:** the 34-field format that carries each report from a phone to the sheet in one paste
+- **The analysis workbook:** formulas, dashboards, and the RAV rating, plus Google Apps Script that pulls official scores and rankings from The Blue Alliance
+- **The scouting team:** I lead and train the 20 scouts who use it at events
+
+All commits in this repository are mine. The custom domain was set up by Alex Resnick.
+
+---
+
+## The Problem
+
+FRC teams pick alliance partners for the playoffs based on how each robot performs. The official results only show alliance totals, three robots combined, so a team needs its own data to know what each robot actually contributes.
+
+Collecting that data at a competition is hard:
+
+- **Venue internet is unreliable.** Thousands of people share the same Wi-Fi and cell towers, so online forms fail or lose data.
+- **Data has to move fast.** Strategy decisions happen between matches, sometimes minutes apart.
+- **It has to be free and easy.** Scouts use their own phones, and the team has no budget for apps or servers.
 
 ---
 
@@ -49,254 +64,122 @@ The team built it for competition venues where the network is overloaded or miss
 
 ```mermaid
 flowchart LR
-    A[Scouter's phone<br/>fills out form offline] -->|Submit| B[QR code generated<br/>on device]
-    B -->|Scanned at pit / stands| C[Scouting lead's laptop]
-    C -->|Paste into column A| D[(Google Sheet<br/>data + visualizations)]
-    A -.->|Best-effort, only if online| E[Google Form]
-    E -.-> D
+    A[Scout's phone<br/>fills out form offline] -->|Submit| B[QR code generated<br/>on the phone]
+    B -->|Scanned by lead| C[Paste into<br/>Google Sheet]
+    C --> D[(Analysis workbook<br/>RAV, odds, dashboards)]
+    E[The Blue Alliance API] -->|Apps Script| D
+    D --> F[Match strategy and<br/>alliance selection]
+    A -.->|Background sync,<br/>only if online| G[Google Form]
 ```
 
-1. **Before the event,** scouters open the site once while they have internet and install it. The service worker caches everything it needs.
-2. **During matches,** each scouter watches one robot, enters its team number, and fills out the Pre-Match, Auto, Teleop, and Post-Game sections.
-3. **On submit,** the app builds the QR code locally and resets for the next match.
-4. **The scouting lead scans each QR code** and pastes the result into the Google Sheet, where the data is analyzed for match strategy and alliance selection.
-
-The QR code **is** the transfer mechanism. Nothing has to reach the internet when the data is collected.
+1. Scouts install the app once from the browser. After that it runs with no connection.
+2. Each scout watches one robot per match and fills out the form.
+3. Submitting creates a QR code on the phone right away.
+4. The scouting lead scans each code and pastes it into the sheet, which fills a whole row.
+5. The workbook updates its rankings, odds, and dashboards automatically.
 
 ---
 
-## Repository Structure
+## Design Decisions
+
+| Decision | Why |
+|----------|-----|
+| **Offline-first web app (PWA)** | A service worker caches the whole app, so it loads and works in airplane mode. Scouts install it from the browser, with no app store, developer account, or review process. |
+| **QR codes instead of the network** | Data moves from phone to laptop through the camera, so a dead connection can't lose a report. |
+| **QR holds a ready-made `SPLIT` formula** | One paste fills all 34 columns. The lead doesn't need special software, and the text is escaped so comments can't break the formula. |
+| **Background sync is best-effort only** | If a phone happens to be online, it also sends the entry to a Google Form. Nothing waits on that request, so a slow network never blocks a scout. |
+| **Team numbers typed by hand** | Match schedules are posted the day of the event, when phones can't reliably download updates. Typos are caught later in the sheet. |
+| **One place to set the version** | The app version lives only in `sw.js`. Changing it pushes the update to every phone, and the version badge reads it from there. |
+| **Google Sheets as the backend** | It's free, the whole team already knows it, and formulas recalculate the moment a row is pasted in. |
+
+---
+
+## From Data to Decisions
+
+<p align="center">
+  <img src="docs/images/team-dashboard.png" alt="Individual team dashboard in Google Sheets" width="900">
+</p>
+<p align="center"><em>Individual team dashboard: averages, RAV rating, scoring odds, and per-match trends for any team picked from the dropdown.</em></p>
+
+### RAV Rating
+
+A plain average treats a team's first match the same as its last. RAV (my own rating) mixes several views of a team's scoring so that teams improving during the event rise, and teams falling off drop:
+
+```math
+\text{RAV} = 0.20\,S_{\text{last}} + 0.25\,\bar{S}_{\text{all}} + 0.35\,\bar{S}_{\text{last 3}} + 0.20\,\bar{S}_{\text{best 3}}
+```
+
+where $S_{\text{last}}$ is the most recent match score, and $\bar{S}_{\text{all}}$, $\bar{S}_{\text{last 3}}$, and $\bar{S}_{\text{best 3}}$ are the averages over all matches, the last three matches, and the three best matches. The weights add up to 1, so RAV stays on the same points scale as a normal average.
+
+**Example (The Rosbots at the 2026 Cap City event):** a plain average of 82.1 points, but a RAV of about 98.7, because the latest and best matches were much stronger:
+
+```math
+0.20(119) + 0.25(82.1) + 0.35(81) + 0.20(129.7) \approx 98.6
+```
+
+(The dashboard shows 98.7 because it uses unrounded averages.)
+
+### Other Metrics
+
+**Scoring odds** are the share of a team's matches above each point threshold. They're calculated over all matches, over the last three, and as an average of the two:
+
+```math
+P(\text{score} > t) = \frac{\text{matches with score} > t}{\text{matches played}}, \qquad t \in \{0, 10, 25, 50, 100, 200\}
+```
+
+- **Underrated teams:** compares each team's official ranking from The Blue Alliance with its RAV rank. Official rankings depend on alliance partners, so a team can rank low while scoring well on its own. These are the teams other alliances tend to overlook.
+- **Scouter accuracy:** adds up the scouted points for each alliance (using lanyard numbers to know which robots are on which side) and compares the total with the official score minus foul points. This measures data quality and shows when matches were missed.
+- **Team comparison, leaderboards, and awards:** side-by-side views and category leaders for picklist meetings.
+
+### Case Study: San Antonio 2026
+
+For our alliance's second pick (with Droid Rage, 3035), I had my eye on **D.A.D.S. (10518)**. Our scouts rated their defense 4.2 out of 5, the highest at the competition, and the data showed their defense was very effective at shutting other teams down. They were still available when our turn came, so we picked them. **Our alliance made it all the way to the finals.**
+
+<details>
+<summary><strong>Raw scouting data</strong> (one row per robot per match, scout names redacted)</summary>
+<br>
+<img src="docs/images/raw-scouting-data.png" alt="Raw scouting data tab in Google Sheets">
+</details>
+
+---
+
+## Tech Stack
+
+- **App:** HTML, CSS, JavaScript, Bootstrap
+- **Offline and install:** Service Worker, Web App Manifest (Progressive Web App)
+- **Data transfer:** QRCode.js, Google Forms (background sync)
+- **Analysis:** Google Sheets (`FILTER`, `SORT`, `INDIRECT`, lookups, charts), Google Apps Script
+- **Data sources:** The Blue Alliance API
+- **Hosting and automation:** GitHub Pages (custom domain), GitHub Actions
+
+---
+
+## Documentation
+
+| Guide | What's in it |
+|-------|--------------|
+| [Getting Started](docs/getting-started.md) | Running locally, deploying, installing on phones, using the app at an event |
+| [Data and Google Sheets](docs/data-and-sheets.md) | Importing QR data, the 34-field schema, the analysis workbook, the live match counter |
+| [Maintenance](docs/maintenance.md) | Shipping updates, new-season checklist, optional match schedules, troubleshooting, contributing |
+
+### Repository Structure
 
 ```
 Scouting-Website/
-├── index.html                  # The whole app: form, About page, QR modal, and logic
-├── sw.js                       # Service worker: offline caching and version source of truth
-├── manifest.json               # PWA manifest: name, colors, icons, display mode
-├── match-data.js               # Optional match schedules (window.MATCH_DATA); empty by default
-├── CNAME                       # Custom domain for GitHub Pages (scouting.frc5572.org)
-├── icons/
-│   ├── icon-192.png            # Android / Chrome install icon
-│   ├── icon-512.png            # Large / splash icon
-│   └── apple-touch-icon.png    # iOS home-screen icon
-├── vendor/
-│   ├── bootstrap.min.css       # Bootstrap, bundled locally for offline use
-│   └── qrcode.min.js           # QRCode.js, bundled locally for offline use
-└── .github/
-    ├── CODEOWNERS              # @Frc5572/Scouting reviews all changes
-    └── workflows/
-        └── update-match-data.yml   # Optional: pulls match schedules from The Blue Alliance
+├── index.html        # The app: form, About page, QR export, and logic
+├── sw.js             # Service worker: offline caching and the app version
+├── manifest.json     # Install settings: name, colors, icons
+├── match-data.js     # Optional match schedules (empty by default)
+├── icons/            # Home-screen icons
+├── vendor/           # Bootstrap and QRCode.js, bundled for offline use
+├── docs/             # Guides and screenshots
+└── .github/          # Code owners and the optional match-data workflow
 ```
 
 ---
 
-## Getting Started
+## Credits and Terms of Use
 
-### Prerequisites
+Designed and built by **Cole Roberts**, Scouting and Strategy Lead, FRC Team 5572. Custom domain set up by **Alex Resnick**.
 
-- A modern browser (Safari on iOS, Chrome on Android or desktop)
-- HTTPS hosting for production. Service workers only run on HTTPS or `localhost`.
-
-### Run Locally
-
-Service workers won't register from a `file://` URL, so serve the folder over HTTP:
-
-```bash
-git clone https://github.com/Frc5572/Scouting-Website.git
-cd Scouting-Website
-python3 -m http.server 8000
-```
-
-Then open <http://localhost:8000>.
-
-> **Testing on phones without internet:** Host the site from a laptop as shown above and have phones on the same local network open `http://<laptop-ip>:8000`. Note that service worker installation needs HTTPS on any address other than `localhost`, so full offline install only works from the hosted site.
-
-### Deploy
-
-The site is hosted on **GitHub Pages** at **<https://scouting.frc5572.org>** (set in `CNAME`).
-
-1. Push your changes to the deployed branch.
-2. In the repository, go to **Settings → Pages** and confirm the source branch and folder.
-3. **Bump the version in `sw.js`** (see [Maintaining the App](#maintaining-the-app)). If you skip this, phones will keep running the old version.
-
----
-
-## Installing on a Phone
-
-Each scouter only has to do this **once**, while connected to the internet.
-
-**iPhone (Safari)**
-
-1. Open <https://scouting.frc5572.org> in **Safari**. Other iOS browsers won't install it.
-2. Tap the **Share** icon (square with an arrow).
-3. Tap **Add to Home Screen**, then **Add**.
-
-**Android (Chrome)**
-
-1. Open <https://scouting.frc5572.org> in **Chrome**.
-2. Tap the **⋮** menu.
-3. Tap **Install app** or **Add to Home screen**, then confirm.
-
-The app opens full-screen from the home-screen icon and works in airplane mode.
-
----
-
-## Importing Data into Google Sheets
-
-1. Scan the scouter's QR code with any QR scanner app or a webcam scanner on the laptop.
-2. Copy the decoded text. It starts with `=SPLIT(`.
-3. Click the next empty cell in **column A** of the data sheet and paste.
-4. The formula spreads the entry across 34 columns.
-
-Fields are separated with `|`. Any `|` a scouter types is replaced with a space, and double quotes are escaped, so free-text comments can't break the formula.
-
-> **Tip:** To keep the values but drop the formula, copy the filled row and use **Paste special → Values only**.
-
----
-
-## Data Schema
-
-Each QR code encodes **34 fields in this order**. The Google Sheet's columns have to match it.
-
-| # | Field | Source | # | Field | Source |
-|---|-------|--------|---|-------|--------|
-| 1 | Timestamp | Auto-generated | 18 | Teleop Passed Cycles | *Reserved (blank)* |
-| 2 | Scout Name | Pre-Match | 19 | Teleop Climb | Teleop |
-| 3 | Lanyard Number | Pre-Match | 20 | Teleop Climb Location | Teleop |
-| 4 | Match Number | Pre-Match | 21 | Shooting Accuracy | Teleop |
-| 5 | Team Number | Pre-Match | 22 | Role (Hub Active) | Post-Game |
-| 6 | Robot Attendance | Pre-Match | 23 | Role (Hub Inactive) | Post-Game |
-| 7 | Starting Location | Pre-Match | 24 | Fuel Intake Method | Post-Game |
-| 8 | Exited Starting Line | Auto | 25 | Scoring Method | Post-Game |
-| 9 | Auto Fuel Scored | Auto | 26 | Driving (1–5) | Post-Game |
-| 10 | Auto Scored Cycles | *Reserved (blank)* | 27 | Defense (1–5) | Post-Game |
-| 11 | Auto Fuel Passed | Auto | 28 | Can Go Under Trench | Post-Game |
-| 12 | Auto Passed Cycles | *Reserved (blank)* | 29 | Can Go Over Bump | Post-Game |
-| 13 | Auto Climb | Auto | 30 | Tipped Over | Post-Game |
-| 14 | Auto Climb Location | Auto | 31 | Got Beached | Post-Game |
-| 15 | Teleop Fuel Scored | Teleop | 32 | Passing Accuracy | Teleop |
-| 16 | Teleop Scored Cycles | *Reserved (blank)* | 33 | Comments (≤200 chars) | Post-Game |
-| 17 | Teleop Fuel Passed | Teleop | 34 | Password | Pre-Match |
-
-The reserved columns are left blank on purpose. They keep the layout lined up with the existing sheet.
-
-To change the schema, edit the `fields` array in `buildQRData()` in `index.html` **and** update the sheet's columns to match.
-
----
-
-## Maintaining the App
-
-### Always Bump the Version
-
-The browser checks for updates by comparing `sw.js` **byte for byte**. If you change `index.html` (or any other file) and leave `sw.js` alone, installed phones will keep serving the old cached copy forever, even when they're online.
-
-**Every time you push a change, bump the version at the top of `sw.js`:**
-
-```js
-const CACHE_NAME = "rosbots-5572-scouting-v3.004";  // → v3.005
-```
-
-The version badge at the top of the app reads this value directly from `sw.js`, so it's the only place you need to change it. Keep the `rosbots-5572-scouting-vX.XXX` format, or the badge will show `v?`.
-
-When a phone gets the new service worker, the app reloads itself automatically so scouters see the update.
-
-### Adding New Files
-
-Any new file the app needs offline (images, scripts, styles) has to be added to the `PRECACHE_URLS` list in `sw.js`. Files that aren't on the list won't be available without a connection.
-
-### External Resources
-
-The logos, field-layout images, and game video are loaded from external hosts (ibb.co and YouTube). They show up when the phone is online and are skipped quietly when it isn't. The form still works either way. To make them available offline, save them into the repo and add them to `PRECACHE_URLS`.
-
----
-
-## Updating Match Data (Optional)
-
-> **This step is optional and isn't part of the normal event workflow.** Qualification schedules are usually posted the day of the event, when the team is already at the venue with a poor connection. Scouters can't reliably download an updated version of the app there, so `match-data.js` is left empty and scouters type team numbers in by hand. Mistyped team numbers can be caught later in the Google Sheet.
-
-If you do have the schedule ahead of time and a reliable connection, the **Update Match Data from The Blue Alliance** workflow can fill `match-data.js` so the team-number field suggests the robots in each match.
-
-### One-Time Setup
-
-1. Get a read API key from your [The Blue Alliance account page](https://www.thebluealliance.com/account).
-2. In the repository, go to **Settings → Secrets and variables → Actions** and add a secret named `TBA_API_KEY`.
-
-### Running the Update
-
-1. Go to the **Actions** tab and choose **Update Match Data from The Blue Alliance**.
-2. Click **Run workflow** and enter the event key (for example, `2026txsan`).
-3. The workflow fetches the qualification matches, merges them into `match-data.js`, and commits the result.
-4. **Bump the version in `sw.js`** so installed phones pick up the new schedule.
-
-Data from earlier events stays in the file, keyed by event code:
-
-```js
-window.MATCH_DATA = {
-  "2026txsan": {
-    "1": [
-      { "key": "frc5572", "number": "5572", "alliance": "blue" },
-      ...
-    ]
-  }
-};
-```
-
-The app reads the event set by `DEFAULT_EVENT_KEY` in `index.html`. If a match isn't in the data, or the file is empty, the team-number field works as a plain text box.
-
-Phones only get the new schedule after they download the updated app while online, so this only helps if scouters can open the app with a connection after the workflow runs.
-
----
-
-## Adapting for a New Season
-
-Each season, update these parts of `index.html`:
-
-| What | Where |
-|------|-------|
-| Event name and key | The "Event" fieldset and `DEFAULT_EVENT_KEY` |
-| Scout roster | The `<select id="name">` options |
-| Game-specific questions | The Auto, Teleop, and Post-Game sections |
-| QR field order | The `fields` array in `buildQRData()` |
-| Google Form field IDs | The `name="entry.XXXXXXX"` attributes, if you use background sync |
-| Field and climb diagrams | The `<img class="field-image">` sources |
-| Game overview video | The `<iframe>` in the video section |
-| About page stats | The `.stat-card` values |
-
-Then update the Google Sheet columns to match the new schema and **bump the version in `sw.js`**.
-
----
-
-## Troubleshooting
-
-| Problem | Fix |
-|---------|-----|
-| Phones aren't showing my latest changes | Bump `CACHE_NAME` in `sw.js` and push. Have scouters open the app once while online. |
-| Version badge shows `v?` | `CACHE_NAME` no longer matches the `rosbots-5572-scouting-vX.XXX` pattern. |
-| Team number field gives no suggestions | That's expected. `match-data.js` is empty by default, so scouters type the number in. Suggestions only appear if you've run the [optional workflow](#updating-match-data-optional). |
-| App won't install on iPhone | It has to be opened in Safari over HTTPS. |
-| Pasted QR text stays as plain text | Make sure the copied text starts with `=` and is pasted into one cell, not the formula bar of a cell that's already filled. |
-| Logos or video missing at the venue | That's expected offline. They load from external hosts. |
-| Optional workflow fails | Check that the `TBA_API_KEY` secret is set and the event key is valid. |
-
----
-
-## Contributing
-
-All changes are reviewed by the **@Frc5572/Scouting** team (see `.github/CODEOWNERS`).
-
-1. Create a branch for your change.
-2. Test locally with `python3 -m http.server`.
-3. **Bump the version in `sw.js`.**
-4. If you changed the QR fields, update the [Data Schema](#data-schema) table and the Google Sheet.
-5. Open a pull request with a short description of what changed and why.
-
----
-
-## Terms of Use
-
-Other teams are welcome to learn from and adapt this scouting system. **Please give credit to FRC Team 5572, The Rosbots, where it's appropriate.**
-
----
-
-<p align="center">
-  Built by the <strong>FRC Team 5572 Rosbots</strong> scouting team
-</p>
+Other teams are welcome to learn from and adapt this system. **Please give credit to FRC Team 5572, The Rosbots, where it's appropriate.**
