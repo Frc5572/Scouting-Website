@@ -6,6 +6,7 @@
 ![PWA](https://img.shields.io/badge/PWA-works%20offline-343a40)
 ![Google Sheets](https://img.shields.io/badge/analysis-Google%20Sheets%20%2B%20Apps%20Script-0F9D58)
 ![No build step](https://img.shields.io/badge/build-none-brightgreen)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **1,768+ robot-matches scouted** · **20 scouts** · **Used by other FRC teams** · **[Documented on Chief Delphi](https://www.chiefdelphi.com/t/frc-5572-scouting-system-data-and-strategy-overview-2026/519045)**
 
@@ -31,7 +32,7 @@ Scouts record every robot in every match on their phones, with no internet neede
 - [From Data to Decisions](#from-data-to-decisions)
 - [Tech Stack](#tech-stack)
 - [Documentation](#documentation)
-- [Credits and Terms of Use](#credits-and-terms-of-use)
+- [Credits and License](#credits-and-license)
 
 ---
 
@@ -159,7 +160,7 @@ For our alliance's second pick (with Droid Rage, 3035), I had my eye on **D.A.D.
 | Guide | What's in it |
 |-------|--------------|
 | [Getting Started](docs/getting-started.md) | Running locally, deploying, installing on phones, using the app at an event |
-| [Data and Google Sheets](docs/data-and-sheets.md) | Importing QR data, the 34-field schema, the analysis workbook, the live match counter |
+| [Data and Google Sheets](docs/data-and-sheets.md) | Importing QR data, the 34-field schema, the analysis workbook |
 | [Maintenance](docs/maintenance.md) | Shipping updates, new-season checklist, optional match schedules, troubleshooting, contributing |
 
 ### Repository Structure
@@ -173,13 +174,14 @@ Scouting-Website/
 ├── icons/            # Home-screen icons
 ├── vendor/           # Bootstrap and QRCode.js, bundled for offline use
 ├── docs/             # Guides and screenshots
+├── LICENSE           # MIT License
 └── .github/          # Code owners and the optional match-data workflow
 ```
 
 ---
 
-## Credits and Terms of Use
+## Credits and License
 
 Designed and built by **Cole Roberts**, Scouting and Strategy Lead, FRC Team 5572. Custom domain set up by **Alex Resnick**.
 
-Other teams are welcome to learn from and adapt this system. **Please give credit to FRC Team 5572, The Rosbots, where it's appropriate.**
+This project is released under the [MIT License](LICENSE). Other teams are welcome to use and adapt it, as long as the copyright notice stays with the code. **Please give credit to FRC Team 5572, The Rosbots, where it's appropriate.**
